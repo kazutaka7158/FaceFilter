@@ -9,9 +9,9 @@ import torch
 from albumentations.pytorch import ToTensorV2
 from PIL import Image
 
-import utils.filters.faceBlendCommon as fbc
-import utils.filters.filter_config as config
-from utils.detection import detect_faces
+from ..detection import detect_faces
+from . import config
+from . import face_blend as fbc
 
 # Inner-face landmarks (iBUG 68-point scheme) added to the jaw hull so that
 # the whole face is triangulated.

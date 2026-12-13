@@ -2,10 +2,10 @@ import cv2
 import numpy as np
 import pytest
 
-import utils.filters.faceBlendCommon as fbc
+import facefilter.filters.face_blend as fbc
 from tests.conftest import FakeDetector, FixedLandmarkModel, \
     anime_face_landmarks
-from utils.filters import Filter, filters_config
+from facefilter.filters import Filter, filters_config
 
 
 def make_filter(**kwargs):

@@ -165,4 +165,5 @@ cython_debug/
 outputs/
 /assets/
 /data/
+/weights/
 notebook

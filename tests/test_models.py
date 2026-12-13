@@ -1,9 +1,9 @@
 import torch
 import torchvision
 
-from utils.models import (build_landmark_model, load_landmark_checkpoint,
+from facefilter.models import (build_landmark_model, load_landmark_checkpoint,
                           resnet50)
-from utils.models.resnet import BottleNeck
+from facefilter.models.resnet import BottleNeck
 
 
 def test_custom_resnet50_forward():

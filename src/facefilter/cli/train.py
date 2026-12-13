@@ -4,9 +4,9 @@ import hydra
 from omegaconf import DictConfig
 from torch.utils.data import DataLoader
 
-from utils.data import GetData, LandmarkDataset, LoadData
-from utils.models import build_landmark_model
-from utils.trainer import Trainer
+from ..data import GetData, LandmarkDataset, LoadData
+from ..models import build_landmark_model
+from ..trainer import Trainer
 
 
 # Classes the criterion/optimizer/lr_scheduler configs may instantiate.
@@ -23,9 +23,9 @@ INSTANTIATE_ALLOWLIST = (
 
 
 @hydra.main(config_name="config",
-            config_path="config",
+            config_path="../conf",
             execution_whitelist=INSTANTIATE_ALLOWLIST)
-def training_pipeline(cfg: DictConfig) -> None:
+def main(cfg: DictConfig) -> None:
     if Path(cfg.dataset.path).is_dir():
         print("Data already existed, begin training...")
     else:
@@ -83,4 +83,4 @@ def training_pipeline(cfg: DictConfig) -> None:
 
 
 if __name__ == "__main__":
-    training_pipeline()
+    main()

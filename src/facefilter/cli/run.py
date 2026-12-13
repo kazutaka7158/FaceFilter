@@ -3,13 +3,13 @@ from pathlib import Path
 import hydra
 from omegaconf import DictConfig
 
-from utils.device import get_device
-from utils.filters import Filter
-from utils.models import (build_landmark_model, load_landmark_checkpoint,
+from ..device import get_device
+from ..filters import Filter
+from ..models import (build_landmark_model, load_landmark_checkpoint,
                           load_yolo)
 
 
-@hydra.main(config_name="config", config_path="config",
+@hydra.main(config_name="config", config_path="../conf",
             execution_whitelist=())
 def main(cfg: DictConfig) -> None:
     device = get_device(cfg.device)

@@ -8,13 +8,12 @@ import torch
 
 matplotlib.use("Agg")
 
-ROOT = Path(__file__).resolve().parent.parent
-
 
 @pytest.fixture(autouse=True)
-def repo_cwd(monkeypatch):
-    # Filter assets are referenced by repo-relative paths.
-    monkeypatch.chdir(ROOT)
+def isolated_cwd(tmp_path, monkeypatch):
+    # The package must not depend on the working directory (assets ship
+    # inside it), so run every test from an empty folder.
+    monkeypatch.chdir(tmp_path)
 
 
 class FakeDetector:
@@ -67,10 +66,9 @@ def write_300w_xml(path, entries):
 def anime_face_landmarks():
     """68 template landmarks from a filter annotation, normalized to their
     bounding box: a plausible face shape for the fake landmark model."""
-    from utils.filters.Filter import Filter
+    from facefilter.filters import Filter, filters_config
     pts = Filter._load_landmarks_(None,
-                                  "utils/filters/annotations/"
-                                  "anime_annotations.csv")
+                                  filters_config["anime"][0]["anno_path"])
     pts = np.array([pts[str(i)] for i in range(68)], np.float32)
     lo, hi = pts.min(0), pts.max(0)
     return (pts - lo) / (hi - lo) * 0.8 - 0.4  # inside the box

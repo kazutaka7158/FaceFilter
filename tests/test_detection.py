@@ -2,7 +2,7 @@ import pytest
 from PIL import Image
 
 from tests.conftest import FakeDetector
-from utils.detection import detect_faces
+from facefilter.detection import detect_faces
 
 IMG = Image.new("RGB", (200, 100))  # width 200, height 100
 DET = FakeDetector([[10, 20, 60, 90], [0, 0, 5, 5]], [0.9, 0.2])

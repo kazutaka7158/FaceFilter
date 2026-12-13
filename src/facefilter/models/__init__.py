@@ -6,8 +6,8 @@ def __getattr__(name):
     # Imported lazily: ultralytics is slow to import and only the live filter
     # needs it.
     if name in ("load_yolo", "yolov8_medium"):
-        from . import pretrained_yolo
-        return getattr(pretrained_yolo, name)
+        from . import yolo
+        return getattr(yolo, name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 

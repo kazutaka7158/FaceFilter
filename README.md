@@ -24,14 +24,18 @@ Download the files linked above and place them here:
 
 | File | Location |
 |------|----------|
-| YOLO face detector | `utils/models/yolov8m_200e.pt` |
-| ResNet50 landmark weights | `utils/models/resnet_landmark.pth` |
+| YOLO face detector | `weights/yolov8m_200e.pt` |
+| ResNet50 landmark weights | `weights/resnet_landmark.pth` |
 | dlib / 300-W dataset archive | `data/archive.zip` (extracted on the first training run) |
 
-Train landmark model (any value in `config/config.yaml` can be overridden on the command line)
+Paths are relative to the folder you run the commands from. Any value in
+[`src/facefilter/conf/config.yaml`](src/facefilter/conf/config.yaml) can be
+overridden on the command line as `key=value`.
+
+Train landmark model
 
 ~~~bash
-  uv run python train.py num_epochs=50 optimizer=sgd criterion=mae
+  uv run facefilter-train num_epochs=50 optimizer=sgd criterion=mae
 ~~~
 
 Checkpoints, TensorBoard logs and the loss curve are written to `logs/<date>/<time>/`.
@@ -39,14 +43,14 @@ Checkpoints, TensorBoard logs and the loss curve are written to `logs/<date>/<ti
 Compare predictions with ground truth on random test images
 
 ~~~bash
-  uv run python eval.py checkpoint=logs/<date>/<time>/model.pth
+  uv run facefilter-eval checkpoint=logs/<date>/<time>/model.pth
 ~~~
 
 Run the filter on the webcam, or on a video file
 
 ~~~bash  
-uv run python main.py
-uv run python main.py source=path/to/video.mp4 output_path=outputs/
+uv run facefilter
+uv run facefilter source=path/to/video.mp4 output_path=outputs/
 ~~~
 
 `device=cpu` forces CPU; by default CUDA is used when available.
@@ -55,6 +59,22 @@ Run the tests
 
 ~~~bash
 uv run pytest
+~~~
+
+## Project Structure
+
+~~~text
+src/facefilter/
+├── cli/          # entry points: run (facefilter), train, evaluate
+├── conf/         # Hydra configs
+├── data/         # 300-W XML loader and landmark dataset
+├── filters/      # real-time face filter, blending helpers, filter assets
+├── models/       # landmark ResNet builder, YOLO loader, hand-written ResNet
+├── detection.py  # YOLO face detection helper
+├── device.py
+├── trainer.py
+└── visualizer.py
+tests/
 ~~~
 
 ## Usage

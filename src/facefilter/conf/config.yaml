@@ -24,7 +24,7 @@ early_stop_patience: 5
 
 # Inference (main.py / eval.py)
 device: cuda  # falls back to cpu when CUDA is unavailable
-checkpoint: utils/models/resnet_landmark.pth
-detector_weights: utils/models/yolov8m_200e.pt
+checkpoint: weights/resnet_landmark.pth
+detector_weights: weights/yolov8m_200e.pt
 source: 0  # webcam index or path to a video file
 output_path: null  # folder to save annotated video (video sources only)

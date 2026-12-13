@@ -3,7 +3,7 @@ import os
 import torch
 from torch.utils.data import DataLoader, TensorDataset
 
-from utils.trainer import Trainer
+from facefilter.trainer import Trainer
 
 
 def make_trainer(tmp_path, **kwargs):

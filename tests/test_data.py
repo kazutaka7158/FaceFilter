@@ -3,7 +3,7 @@ import pytest
 from PIL import Image
 
 from tests.conftest import write_300w_xml
-from utils.data import LandmarkDataset, LoadData
+from facefilter.data import LandmarkDataset, LoadData
 
 
 @pytest.fixture

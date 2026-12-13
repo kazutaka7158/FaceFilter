@@ -4,8 +4,8 @@ import pytest
 from PIL import Image
 
 from tests.conftest import FixedLandmarkModel, write_300w_xml
-from utils.data import LoadData
-from utils.visualizer import Visualizer
+from facefilter.data import LoadData
+from facefilter.visualizer import Visualizer
 
 
 @pytest.fixture
