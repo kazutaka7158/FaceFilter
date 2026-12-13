@@ -1,4 +1,5 @@
-from .landmark import build_landmark_model, load_landmark_checkpoint
+from .landmark import (build_landmark_model, load_checkpoint,
+                       load_landmark_checkpoint)
 from .resnet import resnet18, resnet34, resnet50
 
 
@@ -13,6 +14,7 @@ def __getattr__(name):
 
 __all__ = [
     "build_landmark_model",
+    "load_checkpoint",
     "load_landmark_checkpoint",
     "load_yolo",
     "resnet18",

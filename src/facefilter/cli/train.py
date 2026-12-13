@@ -64,7 +64,10 @@ def main(cfg: DictConfig) -> None:
         params = model.parameters()
 
     criterion = hydra.utils.instantiate(cfg.criterion)
-    optimizer = hydra.utils.instantiate(cfg.optimizer, params=params)
+    # _convert_="all": pass plain lists (e.g. Adam betas) rather than
+    # omegaconf containers, so checkpoints hold only plain Python types.
+    optimizer = hydra.utils.instantiate(cfg.optimizer, params=params,
+                                        _convert_="all")
     lr_scheduler = hydra.utils.instantiate(cfg.lr_scheduler,
                                            optimizer=optimizer)
 

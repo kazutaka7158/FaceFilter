@@ -6,6 +6,8 @@ from matplotlib import pyplot as plt
 from torch.utils.tensorboard import SummaryWriter
 from tqdm import tqdm, trange
 
+from .models.landmark import load_checkpoint
+
 
 class Trainer():
     """Train a landmark regressor whose output reshapes to (B, N, 2).
@@ -184,8 +186,7 @@ class Trainer():
     def _load_model(self):
         if self.model_path is None:
             raise ValueError("Model path is None")
-        checkpoint = torch.load(self.model_path, weights_only=True,
-                                map_location=self.device)
+        checkpoint = load_checkpoint(self.model_path, self.device)
         self.model.load_state_dict(checkpoint["model_state_dict"])
         self.optimizer.load_state_dict(checkpoint["optimizer_state_dict"])
         for scheduler, state in zip(self.lr_scheduler,
