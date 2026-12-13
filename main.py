@@ -1,24 +1,30 @@
-from utils.models import yolov8_medium, resnet50
-from utils.filters import Filter
+from pathlib import Path
 
-import torch
 import hydra
 from omegaconf import DictConfig
 
+from utils.device import get_device
+from utils.filters import Filter
+from utils.models import (build_landmark_model, load_landmark_checkpoint,
+                          load_yolo)
 
-@hydra.main(version_base="1.3", config_name="config", config_path="config")
+
+@hydra.main(config_name="config", config_path="config",
+            execution_whitelist=())
 def main(cfg: DictConfig) -> None:
-    detector = yolov8_medium("cuda")
-    landmark_model = resnet50(num_classes=cfg.num_classes).to("cuda")
-
-    # Load model weights
-    model_weights = torch.load("utils/models/resnet_landmark.pth",
-                               weights_only=False, map_location="cuda")
-    landmark_model.load_state_dict(model_weights["model_state_dict"])
+    device = get_device(cfg.device)
+    detector = load_yolo(cfg.detector_weights, cfg.device)
+    landmark_model = build_landmark_model(cfg.model.name,
+                                          cfg.model.num_layers,
+                                          cfg.num_classes)
+    landmark_model = load_landmark_checkpoint(landmark_model, cfg.checkpoint,
+                                              device)
 
     filter_vid = Filter(detector=detector,
-                        landmark_model=landmark_model)
-    filter_vid.apply_filter()
+                        landmark_model=landmark_model,
+                        input_size=cfg.input_size)
+    output_path = Path(cfg.output_path) if cfg.output_path else None
+    filter_vid.apply_filter(source=cfg.source, output_path=output_path)
 
 
 if __name__ == "__main__":

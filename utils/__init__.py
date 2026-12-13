@@ -1,9 +1,19 @@
-from .trainer import Trainer
-from .visualizer import Visualizer
-from .detection import detect_faces
+"""Package exports are loaded lazily so the real-time filter (main.py) does
+not pull in training-only dependencies such as tensorboard and pandas."""
+import importlib
 
-__all__ = [
-    "Trainer",
-    "Visualizer",
-    "detect_faces"
-]
+_EXPORTS = {
+    "Trainer": ".trainer",
+    "Visualizer": ".visualizer",
+    "detect_faces": ".detection",
+    "get_device": ".device",
+}
+
+__all__ = list(_EXPORTS)
+
+
+def __getattr__(name):
+    if name in _EXPORTS:
+        module = importlib.import_module(_EXPORTS[name], __name__)
+        return getattr(module, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

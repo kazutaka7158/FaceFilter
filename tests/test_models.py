@@ -1,0 +1,29 @@
+import torch
+import torchvision
+
+from utils.models import (build_landmark_model, load_landmark_checkpoint,
+                          resnet50)
+from utils.models.resnet import BottleNeck
+
+
+def test_custom_resnet50_forward():
+    model = resnet50(num_classes=136).eval()
+    assert model(torch.zeros(1, 3, 64, 64)).shape == (1, 136)
+
+
+def test_bottleneck_default_norm_layer():
+    block = BottleNeck(64, 16, norm_layer=None,
+                       downsample=torch.nn.Conv2d(64, 64, 1))
+    assert block(torch.zeros(1, 64, 8, 8)).shape == (1, 64, 8, 8)
+
+
+def test_checkpoint_from_old_train_script_loads(tmp_path):
+    # The previous train.py saved torchvision.resnet50(num_classes=136).
+    old = torchvision.models.resnet50(num_classes=136)
+    torch.save({"epoch": 3, "model_state_dict": old.state_dict(),
+                "loss": 0.1}, tmp_path / "model.pth")
+    model = build_landmark_model("resnet", 50, 136)
+    model = load_landmark_checkpoint(model, str(tmp_path / "model.pth"),
+                                     torch.device("cpu"))
+    x = torch.randn(1, 3, 64, 64)
+    assert torch.allclose(model(x), old.eval()(x))

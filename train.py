@@ -1,24 +1,32 @@
-from utils import Trainer
-from utils.data import (
-    LandmarkDataset,
-    GetData,
-    LoadData
-)
-from torchvision.models import resnet18, resnet34, resnet50
+from pathlib import Path
+
 import hydra
 from omegaconf import DictConfig
-from pathlib import Path
-import torch
 from torch.utils.data import DataLoader
 
+from utils.data import GetData, LandmarkDataset, LoadData
+from utils.models import build_landmark_model
+from utils.trainer import Trainer
 
-@hydra.main(version_base="1.3",
-            config_name="config",
-            config_path="config")
+
+# Classes the criterion/optimizer/lr_scheduler configs may instantiate.
+# Hydra refuses any other _target_, so a config cannot run arbitrary code.
+# Hydra 1.4 checks both the name in the config and the class's defining
+# module, so each class is listed under both.
+INSTANTIATE_ALLOWLIST = (
+    "torch.nn.L1Loss", "torch.nn.modules.loss.L1Loss",
+    "torch.nn.MSELoss", "torch.nn.modules.loss.MSELoss",
+    "torch.optim.Adam", "torch.optim.adam.Adam",
+    "torch.optim.SGD", "torch.optim.sgd.SGD",
+    "torch.optim.lr_scheduler.StepLR",
+)
+
+
+@hydra.main(config_name="config",
+            config_path="config",
+            execution_whitelist=INSTANTIATE_ALLOWLIST)
 def training_pipeline(cfg: DictConfig) -> None:
-    data_folder = Path(cfg.dataset.path)
-
-    if data_folder.is_dir():
+    if Path(cfg.dataset.path).is_dir():
         print("Data already existed, begin training...")
     else:
         print("Preparing data...")
@@ -29,8 +37,10 @@ def training_pipeline(cfg: DictConfig) -> None:
     train_data = LoadData(cfg.trainset.path).load()
     test_data = LoadData(cfg.testset.path).load()
 
-    trainset = LandmarkDataset(train_data, cfg.dataset.path, cfg.input_size)
-    testset = LandmarkDataset(test_data, cfg.dataset.path, cfg.input_size)
+    trainset = LandmarkDataset(train_data, cfg.dataset.path, cfg.input_size,
+                               train=True)
+    testset = LandmarkDataset(test_data, cfg.dataset.path, cfg.input_size,
+                              train=False)
 
     trainloader = DataLoader(trainset,
                              batch_size=cfg.batch_size,
@@ -41,25 +51,17 @@ def training_pipeline(cfg: DictConfig) -> None:
                             shuffle=False,
                             num_workers=cfg.num_workers)
 
-    if cfg.model.name == "resnet":
-        model_name = "resnet" + str(cfg.model.num_layers)
-        if model_name == "resnet18":
-            model = resnet18(num_classes=cfg.num_classes)
-        elif model_name == "resnet34":
-            model = resnet34(num_classes=cfg.num_classes)
-        else:
-            model = resnet50(num_classes=cfg.num_classes)
-    else:
-        raise ValueError("Model hasn't been constructed!")
-
-    params = model.parameters()
-
-    if cfg.train_type == "transfer":
+    transfer = cfg.train_type == "transfer"
+    model = build_landmark_model(cfg.model.name, cfg.model.num_layers,
+                                 cfg.num_classes, pretrained=transfer)
+    if transfer:
         for param in model.parameters():
             param.requires_grad = False
-        model.fc = torch.nn.Linear(model.fc.in_features,
-                                   cfg.num_classes)
+        for param in model.fc.parameters():
+            param.requires_grad = True
         params = model.fc.parameters()
+    else:
+        params = model.parameters()
 
     criterion = hydra.utils.instantiate(cfg.criterion)
     optimizer = hydra.utils.instantiate(cfg.optimizer, params=params)
@@ -74,11 +76,9 @@ def training_pipeline(cfg: DictConfig) -> None:
                       testloader=testloader,
                       lr_scheduler=[lr_scheduler],
                       lr_threshold=cfg.lr_threshold,
-                      #   pretrained_model=True,
-                      #   model_path="logs/24-10-25_18:09:58/model.pth",
-                      #   device=torch.device("cpu")
-                      )
-
+                      early_stopping=cfg.early_stopping,
+                      patience=cfg.early_stop_patience,
+                      num_points=cfg.num_classes // 2)
     trainer.train()
 
 

@@ -24,16 +24,16 @@ def similarityTransform(inPoints, outPoints):
     xin = c60*(inPts[0][0] - inPts[1][0]) - s60*(inPts[0][1] - inPts[1][1]) + inPts[1][0] # noqa
     yin = s60*(inPts[0][0] - inPts[1][0]) + c60*(inPts[0][1] - inPts[1][1]) + inPts[1][1] # noqa
 
-    inPts.append([np.int(xin), np.int(yin)])
+    inPts.append([xin, yin])
 
     xout = c60*(outPts[0][0] - outPts[1][0]) - s60*(outPts[0][1] - outPts[1][1]) + outPts[1][0] # noqa
     yout = s60*(outPts[0][0] - outPts[1][0]) + c60*(outPts[0][1] - outPts[1][1]) + outPts[1][1] # noqa
 
-    outPts.append([np.int(xout), np.int(yout)])
+    outPts.append([xout, yout])
 
     # Now we can use estimateRigidTransform for calculating the similarity
     # transform.
-    tform = cv2.estimateAffinePartial2D(np.array([inPts]), np.array([outPts]))
+    tform = cv2.estimateAffinePartial2D(np.float32([inPts]), np.float32([outPts]))
     return tform[0]
 
 

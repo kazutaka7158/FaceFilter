@@ -63,11 +63,11 @@ class BottleNeck(nn.Module):
     def __init__(self, input_planes, planes, stride=1, downsample=None,
                  groups=1, base_width=64, dilation=1, norm_layer=None):
         super().__init__()
-        if norm_layer is not None:
-            self.norm_layer = nn.BatchNorm2d
+        self.norm_layer = norm_layer if norm_layer is not None \
+            else nn.BatchNorm2d
         width = int(planes * (base_width/64.)) * groups
         self.conv1 = conv1x1(in_channels=input_planes,
-                             out_channels=planes)
+                             out_channels=width)
         self.bn1 = self.norm_layer(width)
         self.conv2 = conv3x3(in_channels=width, out_channels=width,
                              stride=stride, groups=groups, dilation=dilation)
@@ -204,18 +204,13 @@ class ResNet(nn.Module):
         return self._forward_impl(x)
 
 
-def _resnet(arch, block, layers, **kwargs):
-    model = ResNet(block=block, layers=layers, **kwargs)
-    return model
-
-
 def resnet18(**kwargs):
-    return _resnet("resnet18", Building_Block, [2, 2, 2, 2], **kwargs)
+    return ResNet(Building_Block, [2, 2, 2, 2], **kwargs)
 
 
 def resnet34(**kwargs):
-    return _resnet("resnet34", Building_Block, [3, 4, 6, 3], **kwargs)
+    return ResNet(Building_Block, [3, 4, 6, 3], **kwargs)
 
 
 def resnet50(**kwargs):
-    return _resnet("resnet50", BottleNeck, [3, 4, 6, 3], **kwargs)
+    return ResNet(BottleNeck, [3, 4, 6, 3], **kwargs)

@@ -12,31 +12,54 @@ This is a project that I create a Snapchat filter using pretrained [YOLO](https:
 
 ## Run Locally  
 
-Clone the project  
+Clone the project and install the dependencies with [uv](https://docs.astral.sh/uv/)
 
 ~~~bash  
   git clone https://github.com/chirikatori/FaceFilter.git
+  cd FaceFilter
+  uv sync
 ~~~
 
-Train landmark model
+Download the files linked above and place them here:
+
+| File | Location |
+|------|----------|
+| YOLO face detector | `utils/models/yolov8m_200e.pt` |
+| ResNet50 landmark weights | `utils/models/resnet_landmark.pth` |
+| dlib / 300-W dataset archive | `data/archive.zip` (extracted on the first training run) |
+
+Train landmark model (any value in `config/config.yaml` can be overridden on the command line)
 
 ~~~bash
-  cd FaceFilter
-  python train.py num_epochs=['your epoch'] ...
+  uv run python train.py num_epochs=50 optimizer=sgd criterion=mae
 ~~~
 
-Run the filter
+Checkpoints, TensorBoard logs and the loss curve are written to `logs/<date>/<time>/`.
+
+Compare predictions with ground truth on random test images
+
+~~~bash
+  uv run python eval.py checkpoint=logs/<date>/<time>/model.pth
+~~~
+
+Run the filter on the webcam, or on a video file
 
 ~~~bash  
-python main.py
+uv run python main.py
+uv run python main.py source=path/to/video.mp4 output_path=outputs/
+~~~
+
+`device=cpu` forces CPU; by default CUDA is used when available.
+
+Run the tests
+
+~~~bash
+uv run pytest
 ~~~
 
 ## Usage
-After run `main.py` switch filter by pressing `F` or exit by pressing `ESC`
+After running `main.py`, switch filter by pressing `F` or exit by pressing `ESC`.
 
-## Environment Variables  
-
-To run this project, you will need to add the following environment variables to your config files in `config` folder
 ## Acknowledgements  
 
 - [Awesome Readme Templates](https://awesomeopensource.com/project/elangosundar/awesome-README-templates)
