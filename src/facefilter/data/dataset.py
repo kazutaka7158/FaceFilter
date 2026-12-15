@@ -80,7 +80,11 @@ def normalize_landmarks(points: np.ndarray, left: float, top: float,
 
 
 class LandmarkDataset(Dataset):
-    """Face crops and box-relative landmark labels of shape (68, 2).
+    """Face crops, box-relative landmark labels and box sizes.
+
+    Each item is ``(image, label, box_size)``: a (3, S, S) tensor, a (68, 2)
+    label and the box's (width, height) in pixels. ``box_size`` turns label
+    errors back into pixels (see ``facefilter.metrics``).
 
     Images are RGB. When ``train`` is True, photometric augmentation is
     applied; it does not move pixels, so the labels stay valid.
@@ -120,4 +124,5 @@ class LandmarkDataset(Dataset):
         image = self.transform(image=crop)["image"]
         points = np.stack([row["pointX"], row["pointY"]], axis=1)
         label = normalize_landmarks(points, left, top, width, height)
-        return image, torch.from_numpy(label)
+        box_size = torch.tensor([width, height], dtype=torch.float32)
+        return image, torch.from_numpy(label), box_size

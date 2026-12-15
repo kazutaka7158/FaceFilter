@@ -31,9 +31,11 @@ def test_load_data(dataset_dir):
 def test_labels_round_trip_with_inference_formula(dataset_dir, train):
     path, (left, top, w, h), points = dataset_dir
     df = LoadData(str(path / "labels.xml")).load()
-    image, label = LandmarkDataset(df, str(path), 64, train=train)[0]
+    image, label, box_size = LandmarkDataset(df, str(path), 64,
+                                             train=train)[0]
     assert image.shape == (3, 64, 64)
     assert label.shape == (68, 2)
+    assert box_size.tolist() == [w, h]
     # Same inverse as Filter._get_landmarks_ / Visualizer
     recovered = label.numpy().copy()
     recovered[:, 0] = (recovered[:, 0] + 0.5) * w + left
