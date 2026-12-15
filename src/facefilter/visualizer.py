@@ -132,8 +132,9 @@ class Visualizer():
     def _get_pred_(self, input_image) -> np.ndarray:
         """Box-relative predictions of shape (num_points, 2)."""
         self.model.eval()
+        device = next(self.model.parameters()).device
         with torch.inference_mode():
-            prediction = self.model(input_image)
+            prediction = self.model(input_image.to(device))
         return prediction.reshape(self.num_points, 2).cpu().numpy()
 
     @staticmethod

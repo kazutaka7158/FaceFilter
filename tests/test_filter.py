@@ -68,3 +68,22 @@ def test_similarity_transform():
     tform = fbc.similarityTransform([(0, 0), (10, 0)], [(5, 5), (25, 5)])
     assert tform.shape == (2, 3)
     assert tform[0, 0] == pytest.approx(2.0, rel=1e-3)
+
+
+def test_filter_image_keeps_input_and_validates_name():
+    f = make_filter()
+    image = np.full((320, 400, 3), 128, np.uint8)
+    original = image.copy()
+    output = f.filter_image(image, "ironman")
+    assert f.filter_name == "ironman"
+    np.testing.assert_array_equal(image, original)
+    assert output.shape == image.shape and not np.array_equal(output, image)
+    with pytest.raises(ValueError):
+        f.filter_image(image, "nope")
+
+
+def test_detect_landmarks_is_public_alias():
+    f = make_filter()
+    frame = np.full((320, 400, 3), 128, np.uint8)
+    (points,) = f.detect_landmarks(frame)
+    np.testing.assert_array_equal(points, f._get_landmarks_(frame)[0])

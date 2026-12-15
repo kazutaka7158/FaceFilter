@@ -1,31 +1,23 @@
 from pathlib import Path
 
 import hydra
+from hydra.utils import execution_whitelist
 from omegaconf import DictConfig
+from rich.console import Console
 from torch.utils.data import DataLoader
 
+from ..conf import INSTANTIATE_ALLOWLIST
 from ..data import GetData, LandmarkDataset, LoadData
 from ..models import build_landmark_model
 from ..trainer import Trainer
 
 
-# Classes the criterion/optimizer/lr_scheduler configs may instantiate.
-# Hydra refuses any other _target_, so a config cannot run arbitrary code.
-# Hydra 1.4 checks both the name in the config and the class's defining
-# module, so each class is listed under both.
-INSTANTIATE_ALLOWLIST = (
-    "torch.nn.L1Loss", "torch.nn.modules.loss.L1Loss",
-    "torch.nn.MSELoss", "torch.nn.modules.loss.MSELoss",
-    "torch.optim.Adam", "torch.optim.adam.Adam",
-    "torch.optim.SGD", "torch.optim.sgd.SGD",
-    "torch.optim.lr_scheduler.StepLR",
-)
+def train(cfg: DictConfig, console: Console | None = None) -> Trainer:
+    """Train a landmark model as configured by ``cfg``; return the Trainer.
 
-
-@hydra.main(config_name="config",
-            config_path="../conf",
-            execution_whitelist=INSTANTIATE_ALLOWLIST)
-def main(cfg: DictConfig) -> None:
+    Used by ``facefilter-train`` and by notebooks, with ``cfg`` from
+    ``facefilter.conf.load_config``.
+    """
     if Path(cfg.dataset.path).is_dir():
         print("Data already existed, begin training...")
     else:
@@ -63,13 +55,16 @@ def main(cfg: DictConfig) -> None:
     else:
         params = model.parameters()
 
-    criterion = hydra.utils.instantiate(cfg.criterion)
-    # _convert_="all": pass plain lists (e.g. Adam betas) rather than
-    # omegaconf containers, so checkpoints hold only plain Python types.
-    optimizer = hydra.utils.instantiate(cfg.optimizer, params=params,
-                                        _convert_="all")
-    lr_scheduler = hydra.utils.instantiate(cfg.lr_scheduler,
-                                           optimizer=optimizer)
+    # Outside @hydra.main (e.g. in a notebook) Hydra would allow any target,
+    # so set the allowlist here too.
+    with execution_whitelist(INSTANTIATE_ALLOWLIST):
+        criterion = hydra.utils.instantiate(cfg.criterion)
+        # _convert_="all": pass plain lists (e.g. Adam betas) rather than
+        # omegaconf containers, so checkpoints hold only plain Python types.
+        optimizer = hydra.utils.instantiate(cfg.optimizer, params=params,
+                                            _convert_="all")
+        lr_scheduler = hydra.utils.instantiate(cfg.lr_scheduler,
+                                               optimizer=optimizer)
 
     trainer = Trainer(num_epochs=cfg.num_epochs,
                       model=model,
@@ -81,8 +76,17 @@ def main(cfg: DictConfig) -> None:
                       lr_threshold=cfg.lr_threshold,
                       early_stopping=cfg.early_stopping,
                       patience=cfg.early_stop_patience,
-                      num_points=cfg.num_classes // 2)
+                      num_points=cfg.num_classes // 2,
+                      console=console)
     trainer.train()
+    return trainer
+
+
+@hydra.main(config_name="config",
+            config_path="../conf",
+            execution_whitelist=INSTANTIATE_ALLOWLIST)
+def main(cfg: DictConfig) -> None:
+    train(cfg)
 
 
 if __name__ == "__main__":

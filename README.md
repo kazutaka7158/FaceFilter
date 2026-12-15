@@ -74,13 +74,48 @@ uv run facefilter-train num_epochs=100 optimizer=sgd criterion=mae
 uv run facefilter-train train_type=transfer model.num_layers=18
 ~~~
 
-Each run writes the best checkpoint (`model.pth`, chosen by test loss), the
-TensorBoard logs and `loss.png` to `logs/<date>/<time>/`. To follow training
-in TensorBoard:
+The terminal shows progress bars for the epochs and the batches, and one row
+per epoch with the learning rate, losses, test NME, failure rate and AUC. A
+new best checkpoint is marked `★ saved`. When training ends, or when you stop
+it with Ctrl+C, it prints the metrics of the best checkpoint and the NME of
+each face region.
+
+Each run writes these files to `logs/<date>/<time>/`:
+
+| File | Content |
+|---|---|
+| `model.pth` | Best checkpoint, chosen by test loss |
+| `metrics.json` | Every epoch's metrics and the best epoch |
+| `loss.png` | Train and test loss per epoch |
+| `ced.png` | Cumulative error distribution of the best checkpoint |
+| `events.out.tfevents.*` | TensorBoard logs |
+
+To follow training in TensorBoard:
 
 ~~~bash
 uv run tensorboard --logdir logs
 ~~~
+
+#### Metrics
+
+Metrics are computed every epoch on the train and test sets
+([`metrics.py`](src/facefilter/metrics.py)). Errors are measured in image
+pixels.
+
+| Metric | Meaning |
+|---|---|
+| `Loss`, `L1` | Training loss (MSE or MAE) and mean absolute error, in box-relative units |
+| `NME/inter_ocular` | Mean landmark error divided by the distance between the outer eye corners (points 36 and 45). This is the usual 300-W metric |
+| `NME/inter_pupil` | Same, divided by the distance between the eye centres |
+| `FailureRate/0.08`, `/0.1` | Share of faces whose inter-ocular NME is above 8% or 10% |
+| `AUC/0.08`, `/0.1` | Area under the cumulative error curve up to 8% or 10%. 100% means every face is perfect |
+| `NME_region/*` | Inter-ocular NME of the jaw, eyebrows, nose, eyes and mouth |
+| `PixelError` | Mean landmark error in pixels of the original image |
+| `LR` | Learning rate |
+
+TensorBoard also has a histogram of the per-face test NME (`NME_per_face`).
+The released `resnet_landmark.pth` scores 4.04% inter-ocular NME, 1.59%
+failure rate @0.08 and 49.7% AUC @0.08 on the 1,008 test faces.
 
 To use a trained model for the filter, copy its `model.pth` to
 `weights/resnet_landmark.pth`, or pass
@@ -88,12 +123,22 @@ To use a trained model for the filter, copy its `model.pth` to
 
 ### Evaluate
 
-This shows predicted and ground-truth landmarks side by side for 5 random test
-images:
+This prints the metrics of a checkpoint on the whole test set, then shows
+predicted and ground-truth landmarks side by side for 5 random test images:
 
 ~~~bash
 uv run facefilter-eval checkpoint=logs/<date>/<time>/model.pth
 ~~~
+
+### Notebooks (Colab and Kaggle)
+
+To train on a free GPU, or to try the filters without installing anything,
+use the notebooks in [`notebooks/`](notebooks/): training, evaluation, and
+filters on photos and videos. They run on Google Colab, Kaggle and a local
+Jupyter; see [`notebooks/README.md`](notebooks/README.md).
+
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/kazutaka7158/FaceFilter/blob/main/notebooks/01_train_landmarks.ipynb)
+[![Open in Kaggle](https://kaggle.com/static/images/open-in-kaggle.svg)](https://kaggle.com/kernels/welcome?src=https://github.com/kazutaka7158/FaceFilter/blob/main/notebooks/01_train_landmarks.ipynb)
 
 ## Configuration
 
@@ -137,8 +182,11 @@ src/facefilter/
 ├── models/       # landmark ResNet builder, YOLO loader, hand-written ResNet
 ├── detection.py  # YOLO face detection helper
 ├── device.py     # CPU/GPU selection
+├── metrics.py    # NME, failure rate, AUC and per-region landmark metrics
 ├── trainer.py    # training loop, checkpoints, TensorBoard logging
+├── ui.py         # terminal progress bars and result tables
 └── visualizer.py # plots for data, augmentations and predictions
+notebooks/        # Colab/Kaggle notebooks and their helpers
 tests/            # pytest suite: uv run pytest
 ~~~
 

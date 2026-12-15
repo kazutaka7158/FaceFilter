@@ -110,6 +110,28 @@ class Filter():
             if is_webcam:
                 cv2.destroyAllWindows()
 
+    def detect_landmarks(self, image: np.ndarray) -> list[np.ndarray]:
+        """68 (x, y) landmarks in pixels for every face in a BGR image."""
+        return self._get_landmarks_(image)
+
+    def filter_image(self, image: np.ndarray,
+                     filter_name: str | None = None) -> np.ndarray:
+        """Return a copy of a BGR image with the filter on every face.
+
+        ``filter_name`` is a key of ``filters_config``; it defaults to the
+        filter in use, or the first one.
+        """
+        if filter_name is not None:
+            if filter_name not in config.filters_config:
+                raise ValueError(
+                    f"Unknown filter {filter_name!r}, choose one of "
+                    f"{list(config.filters_config)}")
+            self.filter_name = filter_name
+        elif self.filter_name is None:
+            self.filter_name = next(iter(config.filters_config))
+        output, _, _ = self._filter_frame_(image.copy(), None, None)
+        return output
+
     def _filter_frame_(self, frame, prev_points, prev_gray):
         """Filter every detected face in a BGR frame.
 
