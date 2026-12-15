@@ -1,0 +1,30 @@
+defaults:
+  - _self_
+  - dataset: 300W
+  - optimizer: adam
+  - model: resnet
+  - criterion: mse
+  - lr_scheduler: step
+
+batch_size: 64
+num_classes: 136
+num_epochs: 50
+trainset:
+  path: ${dataset.path}/labels_ibug_300W_train.xml
+testset:
+  path: ${dataset.path}/labels_ibug_300W_test.xml
+input_size: 224
+num_workers: 4
+# scratch: train every layer from random init
+# transfer: ImageNet-pretrained backbone, frozen; only the head is trained
+train_type: scratch
+lr_threshold: 0.00001
+early_stopping: false
+early_stop_patience: 5
+
+# Inference (main.py / eval.py)
+device: cuda  # falls back to cpu when CUDA is unavailable
+checkpoint: weights/resnet_landmark.pth
+detector_weights: weights/yolov8m_200e.pt
+source: 0  # webcam index or path to a video file
+output_path: null  # folder to save annotated video (video sources only)
